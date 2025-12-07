@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Weinbestand Verwaltung</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin:0; padding:1.5rem; background:#f4f4f6; color:#222; }
+    .app-container { max-width:1150px; margin:auto; background:white; padding:1.5rem; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.08); }
+    h1 { margin-top:0; }
+    form { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem 1rem; }
+    label { font-size:0.85rem; margin-bottom:0.2rem; color:#444; }
+    input, select, textarea { width:100%; padding:0.4rem; border-radius:8px; border:1px solid #ccc; background:#fafafa; }
+    input[type="file"] { padding:0; }
+    button { border:none; padding:0.5rem 1rem; border-radius:999px; cursor:pointer; font-weight:600; }
+    .btn-primary { background:#5b6beb; color:white; }
+    .btn-secondary { background:#e0e0e5; color:#333; }
+    .btn-danger { background:#d9534f; color:white; padding:0.3rem 0.7rem; }
+    table { width:100%; border-collapse:collapse; margin-top:1rem; font-size:0.82rem; }
+    th, td { padding:0.45rem; border-bottom:1px solid #ddd; vertical-align:top; }
+    img.thumb { width:60px; height:60px; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid #ccc; }
+    .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); align-items:center; justify-content:center; }
+    .modal img { max-width:90%; max-height:90%; border-radius:10px; }
+    .pill { padding:0.15rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:600; display:inline-block; }
+    .type-weiss { background:#fef7da; color:#8a6d1d; }
+    .type-rose { background:#ffe5ef; color:#ad3e6f; }
+    .type-rot { background:#fbe1dd; color:#933636; }
+    .type-schaum { background:#e8f8fb; color:#1b7283; }
+    .type-spirituose { background:#f6e7d7; color:#8b4d1f; }
+  </style>
+</head>
+
+<body>
+<div class="app-container">
+  <h1>Weinbestand verwalten</h1>
+
+  <h2>Neue Flasche / Bearbeiten</h2>
+  <form id="wine-form">
+
+    <div>
+      <label>Name / Etikett</label>
+      <input id="name" name="name" required placeholder="z. B. Riesling Alte Reben">
+    </div>
+
+    <div>
+      <label>Jahrgang</label>
+      <input id="year" name="year" type="number" placeholder="2020">
+    </div>
+
+    <div>
+      <label>Land</label>
+      <input id="country" name="country" required placeholder="Deutschland, Frankreich …">
+    </div>
+
+    <div>
+      <label>Region</label>
+      <input id="region" name="region" placeholder="Mosel, Bordeaux, Toskana …">
+    </div>
+
+    <div>
+      <label>Rebsorte</label>
+      <input id="grape" name="grape" placeholder="Riesling, Merlot, Cuvée …">
+    </div>
+
+    <div>
+      <label>Alkoholgehalt (% Vol)</label>
+      <input id="alcohol" name="alcohol" type="number" step="0.1" placeholder="12.5">
+    </div>
+
+    <div>
+      <label>Typ</label>
+      <select id="type" name="type" required>
+        <option value="">Bitte wählen…</option>
+        <option>Weißwein</option>
+        <option>Roséwein</option>
+        <option>Rotwein</option>
+        <option>Schaumwein</option>
+        <option>Spirituose</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Menge</label>
+      <input id="quantity" name="quantity" type="number" value="1">
+    </div>
+
+    <div>
+      <label>Preis (€)</label>
+      <input id="price" name="price" type="number" step="0.01" placeholder="15.90">
+    </div>
+
+    <div>
+      <label>Weingut</label>
+      <input id="winery" name="winery" placeholder="z. B. Weingut Musterhof">
+    </div>
+
+    <div>
+      <label>Bezugsquelle (Name)</label>
+      <input id="shopName" name="shopName" placeholder="Händler, Shop, Weingut …">
+    </div>
+
+    <div>
+      <label>Webadresse</label>
+      <input id="shopUrl" name="shopUrl" type="url" placeholder="https://…">
+    </div>
+
+    <div>
+      <label>Bewertung (1–6)</label>
+      <select id="rating" name="rating">
+        <option value="">Keine</option>
+        <option value="1">1 – sehr gut</option>
+        <option value="2">2 – gut</option>
+        <option value="3">3 – befriedigend</option>
+        <option value="4">4 – ausreichend</option>
+        <option value="5">5 – mangelhaft</option>
+        <option value="6">6 – ungenügend</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Foto</label>
+      <input id="photo" type="file" accept="image/*" capture="environment">
+    </div>
+
+    <div>
+      <label>Notizen</label>
+      <textarea id="notes" name="notes"></textarea>
+    </div>
+
+    <div>
+      <button id="submit-btn" class="btn-primary">Speichern</button>
+      <button id="cancel-edit" type="button" class="btn-secondary" style="display:none;">Abbrechen</button>
+    </div>
+
+  </form>
+
+  <h2>Bestand</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Foto</th>
+        <th>Name</th>
+        <th>Jg.</th>
+        <th>Land</th>
+        <th>Region</th>
+        <th>Rebsorte</th>
+        <th>Alk.</th>
+        <th>Typ</th>
+        <th>Menge</th>
+        <th>Preis</th>
+        <th>Weingut</th>
+        <th>Bewertung</th>
+        <th>Shop</th>
+        <th>Notiz</th>
+        <th>Aktion</th>
+      </tr>
+    </thead>
+    <tbody id="inventory-body"></tbody>
+  </table>
+
+</div>
+
+<!-- FOTO MODAL -->
+<div class="modal" id="photo-modal">
+  <img id="modal-img">
+</div>
+
+<script>
+/* Speicher-Key */
+const STORAGE_KEY = "weinbestand_v2";
+
+let editingId = null;
+
+/* Laden & Speichern */
+function load() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } function save(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+/* Foto zu Base64 */
+function readPhoto(file) {
+  return new Promise(res => {
+    if (!file) return res(null);
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+function ratingText(r) {
+  if (!r) return "–";
+  return {
+    1:"1 (sehr gut)", 2:"2 (gut)", 3:"3 (befriedigend)",
+    4:"4 (ausreichend)", 5:"5 (mangelhaft)", 6:"6 (ungenügend)"
+  }[r] || r;
+}
+
+/* Formular zurücksetzen */
+function resetForm() {
+  document.getElementById("wine-form").reset();
+  document.getElementById("quantity").value = 1;
+  editingId = null;
+  document.getElementById("submit-btn").textContent = "Speichern";
+  document.getElementById("cancel-edit").style.display = "none"; }
+
+/* Bearbeiten starten */
+function editItem(id) {
+  const list = load();
+  const w = list.find(x => x.id === id);
+  if (!w) return;
+
+  document.getElementById("name").value = w.name;
+  document.getElementById("year").value = w.year;
+  document.getElementById("country").value = w.country;
+  document.getElementById("region").value = w.region;
+  document.getElementById("grape").value = w.grape;
+  document.getElementById("alcohol").value = w.alcohol;
+  document.getElementById("type").value = w.type;
+  document.getElementById("quantity").value = w.quantity;
+  document.getElementById("price").value = w.price;
+  document.getElementById("winery").value = w.winery;
+  document.getElementById("shopName").value = w.shopName;
+  document.getElementById("shopUrl").value = w.shopUrl;
+  document.getElementById("rating").value = w.rating || "";
+  document.getElementById("notes").value = w.notes;
+
+  editingId = id;
+  document.getElementById("submit-btn").textContent = "Änderung speichern";
+  document.getElementById("cancel-edit").style.display = "inline-block";
+
+  scrollTo({top:0,behavior:"smooth"});
+}
+
+/* Löschen */
+function delItem(id) {
+  save(load().filter(x => x.id !== id));
+  if (editingId === id) resetForm();
+  render();
+}
+
+/* Tabelle rendern */
+function render() {
+  const tbody = document.getElementById("inventory-body");
+  tbody.innerHTML = "";
+  const list = load();
+
+  for (const w of list) {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${w.photo ? `<img class="thumb" src="${w.photo}">` : "–"}</td>
+      <td>${w.name}</td>
+      <td>${w.year || "–"}</td>
+      <td>${w.country}</td>
+      <td>${w.region || "–"}</td>
+      <td>${w.grape || "–"}</td>
+      <td>${w.alcohol ? w.alcohol + "%" : "–"}</td>
+      <td><span class="pill type-${w.type.toLowerCase().replace("ö","oe")}">${w.type}</span></td>
+      <td>${w.quantity}</td>
+      <td>${w.price ? Number(w.price).toFixed(2)+" €" : "–"}</td>
+      <td>${w.winery || "–"}</td>
+      <td>${ratingText(w.rating)}</td>
+      <td>${w.shopName || ""}${w.shopUrl ? `<br><a href="${w.shopUrl}" target="_blank">Website</a>` : ""}</td>
+      <td>${w.notes || ""}</td>
+      <td>
+        <button class="btn-secondary" onclick="editItem(${w.id})">Bearbeiten</button>
+        <button class="btn-danger" onclick="delItem(${w.id})">Löschen</button>
+      </td>
+    `;
+
+    /* Foto Modal aktivieren */
+    const img = tr.querySelector("img.thumb");
+    if (img) {
+      img.onclick = () => {
+        document.getElementById("modal-img").src = img.src;
+        document.getElementById("photo-modal").style.display = "flex";
+      };
+    }
+
+    tbody.appendChild(tr);
+  }
+}
+
+/* Modal schließen */
+document.getElementById("photo-modal").onclick = () =>
+  document.getElementById("photo-modal").style.display = "none";
+
+/* SPEICHERN / EDITIEREN */
+document.getElementById("wine-form").onsubmit = async e => {
+  e.preventDefault();
+  
+  const f = new FormData(e.target);
+  const photoFile = document.getElementById("photo").files[0];
+  const photo = await readPhoto(photoFile);
+
+  let list = load();
+
+  if (editingId) {
+    const idx = list.findIndex(x => x.id === editingId);
+    const old = list[idx];
+    list[idx] = {
+      ...old,
+      name: f.get("name"),
+      year: f.get("year"),
+      country: f.get("country"),
+      region: f.get("region"),
+      grape: f.get("grape"),
+      alcohol: f.get("alcohol"),
+      type: f.get("type"),
+      quantity: Number(f.get("quantity")),
+      price: f.get("price"),
+      winery: f.get("winery"),
+      shopName: f.get("shopName"),
+      shopUrl: f.get("shopUrl"),
+      rating: f.get("rating"),
+      notes: f.get("notes"),
+      photo: photo ? photo : old.photo
+    };
+  } else {
+    list.push({
+      id: Date.now(),
+      name: f.get("name"),
+      year: f.get("year"),
+      country: f.get("country"),
+      region: f.get("region"),
+      grape: f.get("grape"),
+      alcohol: f.get("alcohol"),
+      type: f.get("type"),
+      quantity: Number(f.get("quantity")),
+      price: f.get("price"),
+      winery: f.get("winery"),
+      shopName: f.get("shopName"),
+      shopUrl: f.get("shopUrl"),
+      rating: f.get("rating"),
+      notes: f.get("notes"),
+      photo
+    });
+  }
+
+  save(list);
+  resetForm();
+  render();
+};
+
+/* Abbrechen */
+document.getElementById("cancel-edit").onclick = resetForm;
+
+/* Start */
+render();
+</script>
+
+</body>
+</html>
